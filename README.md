@@ -27,7 +27,7 @@
 schema = 1
 
 [cone]
-group = "example.templates"
+group = "scoop.examples"
 name = "render"
 version = "0.1.0"
 kind = "executable"
@@ -40,7 +40,7 @@ kind = "executable"
 源码：
 
 ```scoop
-package example.templates
+package scoop.examples.handlebars
 
 import scoop.handlebars.*
 import scoop.json.Json
@@ -57,7 +57,7 @@ fun main() {
 仓库附带的 [完整示例](examples/basic/src/main.scoop) 同时演示 helper、partial、JSON 输入和预编译往返：
 
 ```sh
-scoop run examples/basic --release
+scoop run --example basic --release
 ```
 
 ## helpers 与值
@@ -159,7 +159,9 @@ target/bin/scoop-handlebars --help
 
 ## 开发与验证
 
-需要已安装的 Scoop 工具链及匹配的预编译系统库；验证使用 release。当前本地验证环境为 macOS AArch64、Scoop `0.0.0-dev.20261115`。其他目标可由对应 Scoop 工具链构建，本仓库的验收结果不代表已测试所有平台。
+库的 groupId 为 `scoop`，示例的 groupId 为 `scoop.examples`；示例已登记在根 `Cone.toml`。
+
+需要已安装的 Scoop 工具链及匹配的预编译系统库；验证使用 release。2026-12-12 使用 `~/.scoop` 中的 Scoop `0.1.0-alpha.1`（`f8c910eb4a93`）在 macOS AArch64 完成库、CLI 和示例验证。其他目标可由对应 Scoop 工具链构建，本仓库的验收结果不代表已测试所有平台。
 
 ```sh
 scoop fmt . cli examples/basic

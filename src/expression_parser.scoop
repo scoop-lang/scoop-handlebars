@@ -13,8 +13,7 @@ internal class ExpressionParser(
     fun parse(allowBlockParams: Boolean, allowDynamic: Boolean): Call {
         val call = readCall(false, allowBlockParams, allowDynamic)
         skipSpace()
-        if (cursor != input.size)
-            fail("Unexpected token in expression")
+        if (cursor != input.size) fail("Unexpected token in expression")
         return call
     }
 
@@ -31,8 +30,7 @@ internal class ExpressionParser(
     ): Call {
         skipSpace()
         val start = cursor
-        if (cursor == input.size || input[cursor] == ')')
-            fail("Expected a helper or path")
+        if (cursor == input.size || input[cursor] == ')') fail("Expected a helper or path")
         if (input[cursor] == '(' && !allowDynamic)
             fail("A subexpression cannot be the expression head")
         val head = readExpression()
@@ -42,21 +40,18 @@ internal class ExpressionParser(
         var hasHash = false
         while (true) {
             skipSpace()
-            if (cursor == input.size || (subexpression && input[cursor] == ')'))
-                break
-            if (
-                input.matches(cursor, "as") &&
-                    cursor +
-                    2L <
-                    input.size &&
-                    isSpace(input[cursor + 2L])
+            if (cursor == input.size || (subexpression && input[cursor] == ')')) break
+            if (input.matches(cursor, "as") &&
+                cursor +
+                2L <
+                input.size &&
+                isSpace(input[cursor + 2L])
             ) {
                 val saved = cursor
                 cursor += 2L
                 skipSpace()
                 if (cursor < input.size && input[cursor] == '|') {
-                    if (!allowBlockParams)
-                        fail("Block parameters are only valid on blocks")
+                    if (!allowBlockParams) fail("Block parameters are only valid on blocks")
                     cursor += 1L
                     skipSpace()
                     while (cursor < input.size && input[cursor] != '|') {
@@ -70,8 +65,7 @@ internal class ExpressionParser(
                             if (isPathDelimiter(character) || character == '.')
                                 fail("Invalid block parameter")
                         for (existing in blockParams)
-                            if (existing == name)
-                                fail("Duplicate block parameter")
+                            if (existing == name) fail("Duplicate block parameter")
                         blockParams.add(name)
                         skipSpace()
                     }
@@ -79,8 +73,7 @@ internal class ExpressionParser(
                         fail("Unclosed or empty block parameters")
                     cursor += 1L
                     skipSpace()
-                    if (cursor != input.size)
-                        fail("Block parameters must end the expression")
+                    if (cursor != input.size) fail("Block parameters must end the expression")
                     break
                 }
                 cursor = saved
@@ -89,15 +82,15 @@ internal class ExpressionParser(
             val candidate = readExpression()
             skipSpace()
             if (cursor < input.size && input[cursor] == '=') {
-                val key =
-                    when (candidate) {
-                        case Expression.Lookup(val path) -> {
-                            if (!path.helperName.isPresent())
-                                fail("Hash keys must be simple identifiers")
-                            path.parts[0L]
-                        }
-                        else -> fail("Hash keys must be identifiers")
+                val key = when (candidate) {
+                    case Expression.Lookup(val path) -> {
+                        if (!path.helperName.isPresent())
+                            fail("Hash keys must be simple identifiers")
+                        path.parts[0L]
                     }
+
+                    else -> fail("Hash keys must be identifiers")
+                }
                 cursor += 1L
                 skipSpace()
                 if (cursor == input.size || input[cursor] == ')')
@@ -120,13 +113,11 @@ internal class ExpressionParser(
     }
 
     private fun readExpression(): Expression {
-        if (cursor >= input.size)
-            fail("Expected an expression")
+        if (cursor >= input.size) fail("Expected an expression")
         if (input[cursor] == '(') {
             cursor += 1L
             val call = readCall(true, false, false)
-            if (cursor == input.size || input[cursor] != ')')
-                fail("Unclosed subexpression")
+            if (cursor == input.size || input[cursor] != ')') fail("Unclosed subexpression")
             cursor += 1L
             return Expression.Subexpression(call)
         }
@@ -137,18 +128,16 @@ internal class ExpressionParser(
         while (cursor < input.size) {
             val character = input[cursor]
             if (bracket) {
-                if (
-                    character ==
-                        '\\' &&
-                        cursor +
-                        1L <
-                        input.size &&
-                        (input[cursor + 1L] == ']' || input[cursor + 1L] == '\\')
+                if (character ==
+                    '\\' &&
+                    cursor +
+                    1L <
+                    input.size &&
+                    (input[cursor + 1L] == ']' || input[cursor + 1L] == '\\')
                 )
                     cursor += 2L
                 else {
-                    if (character == ']')
-                        bracket = false;
+                    if (character == ']') bracket = false;
                     cursor += 1L
                 }
                 continue
@@ -158,48 +147,39 @@ internal class ExpressionParser(
                 cursor += 1L;
                 continue
             }
-            if (
-                isSpace(character) ||
-                    character ==
-                    '(' ||
-                    character ==
-                    ')' ||
-                    character ==
-                    '=' ||
-                    character ==
-                    '|'
+            if (isSpace(character) ||
+                character ==
+                '(' ||
+                character ==
+                ')' ||
+                character ==
+                '=' ||
+                character ==
+                '|'
             )
                 break
-            if (
+            if (character ==
+                '"' ||
                 character ==
-                    '"' ||
-                    character ==
-                    '\'' ||
-                    character ==
-                    ']' ||
-                    character ==
-                    '{' ||
-                    character ==
-                    '}'
+                '\'' ||
+                character ==
+                ']' ||
+                character ==
+                '{' ||
+                character ==
+                '}'
             )
                 fail("Invalid path character")
             cursor += 1L
         }
-        if (bracket)
-            fail("Unclosed bracket path")
-        if (cursor == start)
-            fail("Expected an expression")
+        if (bracket) fail("Unclosed bracket path")
+        if (cursor == start) fail("Expected an expression")
         val text = input.text(start, cursor)
-        if (text == "true")
-            return Expression.Literal(Value.boolean(true))
-        if (text == "false")
-            return Expression.Literal(Value.boolean(false))
-        if (text == "null")
-            return Expression.Literal(Value.nullValue())
-        if (text == "undefined")
-            return Expression.Literal(Value.undefined())
-        if (isNumberLiteral(text))
-            return Expression.Literal(Value.number(templateNumber(text)))
+        if (text == "true") return Expression.Literal(Value.boolean(true))
+        if (text == "false") return Expression.Literal(Value.boolean(false))
+        if (text == "null") return Expression.Literal(Value.nullValue())
+        if (text == "undefined") return Expression.Literal(Value.undefined())
+        if (isNumberLiteral(text)) return Expression.Literal(Value.number(templateNumber(text)))
         return Expression.Lookup(parsePath(text, source.position(offset + start)))
     }
 
@@ -215,79 +195,75 @@ internal class ExpressionParser(
 private fun isNumberLiteral(text: String): Boolean {
     var index = 0L
     val characters = text.toCharArray()
-    if (characters[0L] == '-')
-        index += 1L
+    if (characters[0L] == '-') index += 1L
     var digits = 0L
     while (index < characters.size && characters[index] >= '0' && characters[index] <= '9') {
         index += 1L;
         digits += 1L
     }
-    if (digits == 0L)
-        return false
+    if (digits == 0L) return false
     if (index < characters.size && characters[index] == '.') {
         index += 1L
         val fractionStart = index
         while (index < characters.size && characters[index] >= '0' && characters[index] <= '9')
             index += 1L
-        if (index == fractionStart)
-            return false
+        if (index == fractionStart) return false
     }
     return index == characters.size
 }
 
-private fun isPathDelimiter(character: Char): Boolean =
+private fun isPathDelimiter(character: Char): Boolean = character ==
+    '/' ||
     character ==
-        '/' ||
-        character ==
-        '@' ||
-        character ==
-        '[' ||
-        character ==
-        ']' ||
-        character ==
-        '=' ||
-        character ==
-        '(' ||
-        character ==
-        ')' ||
-        character ==
-        '!' ||
-        character ==
-        '#' ||
-        character ==
-        '^' ||
-        character ==
-        '>' ||
-        character ==
-        '*' ||
-        character ==
-        ',' ||
-        character ==
-        ';' ||
-        character ==
-        '+' ||
-        character ==
-        '%' ||
-        character ==
-        '&' ||
-        character ==
-        '<' ||
-        character ==
-        '`' ||
-        character ==
-        '\\' ||
-        character ==
-        '"' ||
-        character ==
-        '\'' ||
-        character ==
-        '{' ||
-        character ==
-        '}' ||
-        character ==
-        '~' ||
-        character ==
-        '|'
+    '@' ||
+    character ==
+    '[' ||
+    character ==
+    ']' ||
+    character ==
+    '=' ||
+    character ==
+    '(' ||
+    character ==
+    ')' ||
+    character ==
+    '!' ||
+    character ==
+    '#' ||
+    character ==
+    '^' ||
+    character ==
+    '>' ||
+    character ==
+    '*' ||
+    character ==
+    ',' ||
+    character ==
+    ';' ||
+    character ==
+    '+' ||
+    character ==
+    '%' ||
+    character ==
+    '&' ||
+    character ==
+    '<' ||
+    character ==
+    '`' ||
+    character ==
+    '\\' ||
+    character ==
+    '"' ||
+    character ==
+    '\'' ||
+    character ==
+    '{' ||
+    character ==
+    '}' ||
+    character ==
+    '~' ||
+    character ==
+    '|'
 
 internal fun parsePath(text: String, location: SourcePosition): Path {
     val input = Source(location.template, text)
@@ -315,8 +291,7 @@ internal fun parsePath(text: String, location: SourcePosition): Path {
     }
     val parts = ArrayList<String>()
     val original = StringBuilder()
-    if (data)
-        original.append('@')
+    if (data) original.append('@')
     var count = 0L
     while (count < depth) {
         original.append("../");
@@ -328,20 +303,18 @@ internal fun parsePath(text: String, location: SourcePosition): Path {
         if (quoted) {
             cursor += 1L
             while (cursor < input.size && input[cursor] != ']') {
-                if (
-                    input[cursor] ==
-                        '\\' &&
-                        cursor +
-                        1L <
-                        input.size &&
-                        (input[cursor + 1L] == ']' || input[cursor + 1L] == '\\')
+                if (input[cursor] ==
+                    '\\' &&
+                    cursor +
+                    1L <
+                    input.size &&
+                    (input[cursor + 1L] == ']' || input[cursor + 1L] == '\\')
                 )
                     cursor += 1L
                 segment.append(input[cursor]);
                 cursor += 1L
             }
-            if (cursor == input.size)
-                throw TemplateException("Unclosed bracket path", location)
+            if (cursor == input.size) throw TemplateException("Unclosed bracket path", location)
             cursor += 1L
         } else {
             while (cursor < input.size && input[cursor] != '.' && input[cursor] != '/') {
@@ -358,9 +331,7 @@ internal fun parsePath(text: String, location: SourcePosition): Path {
             if (parts.size != 0L)
                 throw TemplateException("Invalid explicit context segment", location)
             explicit = true
-        } else
-            if (name.byteLength > 0L)
-                parts.add(name)
+        } else if (name.byteLength > 0L) parts.add(name)
         original.append(name)
         if (cursor < input.size) {
             if (input[cursor] != '.' && input[cursor] != '/')

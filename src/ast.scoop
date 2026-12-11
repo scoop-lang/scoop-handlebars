@@ -20,11 +20,8 @@ internal struct Path(
     val explicit: Boolean,
     val location: SourcePosition
 ) {
-    val helperName: String? get() =
-        if (!data && !explicit && depth == 0L && parts.size == 1L)
-            Some(parts[0L])
-        else
-            None
+    val helperName: String?
+        get() = if (!data && !explicit && depth == 0L && parts.size == 1L) Some(parts[0L]) else None
 }
 
 internal enum Expression {
@@ -40,8 +37,8 @@ internal class Call(
     val blockParams: Array<String>,
     val location: SourcePosition
 ) {
-    val name: String get() =
-        when (head) {
+    val name: String
+        get() = when (head) {
             case Expression.Lookup(val path) -> path.original
             case Expression.Literal(val value) -> propertyKey(value)
             case Expression.Subexpression(_) -> "(subexpression)"
@@ -79,29 +76,27 @@ internal class Token(
 }
 
 internal fun sameCompileOptions(left: CompileOptions, right: CompileOptions): Boolean {
-    if (
-        left.strict !=
-            right.strict ||
-            left.noEscape !=
-            right.noEscape ||
-            left.compat !=
-            right.compat ||
-            left.ignoreStandalone !=
-            right.ignoreStandalone ||
-            left.preventIndent !=
-            right.preventIndent ||
-            left.explicitPartialContext !=
-            right.explicitPartialContext ||
-            left.knownHelpersOnly !=
-            right.knownHelpersOnly ||
-            left.knownHelpers.size !=
-            right.knownHelpers.size
+    if (left.strict !=
+        right.strict ||
+        left.noEscape !=
+        right.noEscape ||
+        left.compat !=
+        right.compat ||
+        left.ignoreStandalone !=
+        right.ignoreStandalone ||
+        left.preventIndent !=
+        right.preventIndent ||
+        left.explicitPartialContext !=
+        right.explicitPartialContext ||
+        left.knownHelpersOnly !=
+        right.knownHelpersOnly ||
+        left.knownHelpers.size !=
+        right.knownHelpers.size
     )
         return false
     var index = 0L
     while (index < left.knownHelpers.size) {
-        if (left.knownHelpers[index] != right.knownHelpers[index])
-            return false
+        if (left.knownHelpers[index] != right.knownHelpers[index]) return false
         index += 1L
     }
     return true

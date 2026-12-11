@@ -19,11 +19,10 @@ public class HelperOptions internal constructor(
     private val alternate: BlockCallback
 ) {
     /** Returns undefined for an omitted positional argument. */
-    public operator fun get(index: Long): Value =
-        if (index >= 0L && index < arguments.size)
-            arguments[index]
-        else
-            Value.undefined()
+    public operator fun get(index: Long): Value = if (index >= 0L && index < arguments.size)
+        arguments[index]
+    else
+        Value.undefined()
 
     /** Renders the main block with optional replacement context, aliases, and data. */
     public fun fn(
@@ -84,6 +83,8 @@ public class PartialOptions internal constructor(
     public val hasBlock: Boolean,
     private val body: (Value, Value) -> String
 ) {
-    public fun fn(context: Value = this.context, data: Value = this.data): String =
-        body(context, data)
+    public fun fn(context: Value = this.context, data: Value = this.data): String = body(
+        context,
+        data
+    )
 }

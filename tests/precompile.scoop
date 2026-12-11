@@ -18,11 +18,13 @@ private class PrecompileTests {
         assertEquals("users.hbs", template.name)
         assertEquals(
             "0:Ada;1:Lin;",
-            template.render(
-                Json.parse(
-                    "{\"partial\":\"row\",\"users\":[{\"name\":\"Ada\"},{\"name\":\"Lin\"}]}"
+            template
+                .render(
+                    Json
+                        .parse(
+                            "{\"partial\":\"row\",\"users\":[{\"name\":\"Ada\"},{\"name\":\"Lin\"}]}"
+                        )
                 )
-            )
         )
         assertEquals("empty", template.render(Json.parse("{\"users\":[]}")))
         assertEquals(specification, template.precompile())
@@ -32,17 +34,18 @@ private class PrecompileTests {
     @Test
     fun `precompiled options preserve strict whitespace and escaping`() {
         val engine = Handlebars()
-        val template =
-            engine.template(
-                engine.precompile(
-                    "{{html}}",
-                    options = CompileOptions(strict = true, noEscape = true)
-                )
+        val template = engine
+            .template(
+                engine
+                    .precompile(
+                        "{{html}}",
+                        options = CompileOptions(strict = true, noEscape = true)
+                    )
             )
         assertEquals("<b>", template.render(Json.parse("{\"html\":\"<b>\"}")))
         assertFailsWith<TemplateException> { template.render() }
-        val whitespace =
-            engine.template(
+        val whitespace = engine
+            .template(
                 engine.precompile("  {{!c}}\nX", options = CompileOptions(ignoreStandalone = true))
             )
         assertEquals("  \nX", whitespace.render())
@@ -66,13 +69,14 @@ private class PrecompileTests {
     @Test
     fun `precompiled errors keep the original source position`() {
         val engine = Handlebars()
-        val template =
-            engine.template(
-                engine.precompile(
-                    "Hello\n{{missing}}",
-                    "original.hbs",
-                    CompileOptions(strict = true)
-                )
+        val template = engine
+            .template(
+                engine
+                    .precompile(
+                        "Hello\n{{missing}}",
+                        "original.hbs",
+                        CompileOptions(strict = true)
+                    )
             )
         val error = assertFailsWith<TemplateException> { template.render() }
         assertEquals("original.hbs", error.location.template)

@@ -50,8 +50,7 @@ private class ReferenceConformanceTests {
         var count = 0L
         var failed = 0L
         for (entry in corpus["cases"]!!.elements()) {
-            if (entry["group"]!!.asString() != group)
-                continue
+            if (entry["group"]!!.asString() != group) continue
             count += 1L
             val engine = referenceEngine()
             for ((name, source) in entry["partials"]!!.members())
@@ -59,8 +58,8 @@ private class ReferenceConformanceTests {
             val options = referenceOptions(entry["options"]!!)
             val expectedError = entry.containsKey("error")
             try {
-                val actual =
-                    engine.compile(
+                val actual = engine
+                    .compile(
                         entry["source"]!!.asString(),
                         entry["name"]!!.asString(),
                         options
@@ -70,49 +69,53 @@ private class ReferenceConformanceTests {
                         RenderOptions(data = Value.fromJson(entry["data"]!!))
                     )
                 if (expectedError) {
-                    failures.append(
-                        f"\n${entry["name"]!!.asString()}: expected error, got ${
-                            Json.stringify(JsonValue.fromString(actual))
-                        }"
-                    )
+                    failures
+                        .append(
+                            f"\n${entry["name"]!!.asString()}: expected error, got ${
+                                Json.stringify(JsonValue.fromString(actual))
+                            }"
+                        )
                     failed += 1L
-                } else
-                    if (actual != entry["output"]!!.asString()) {
-                        failures.append(
+                } else if (actual != entry["output"]!!.asString()) {
+                    failures
+                        .append(
                             f"\n${entry["name"]!!.asString()}: expected ${
                                 Json.stringify(entry["output"]!!)
                             }, got ${Json.stringify(JsonValue.fromString(actual))}"
                         )
-                        failed += 1L
-                    }
+                    failed += 1L
+                }
                 if (!expectedError) {
-                    val restored =
-                        engine.template(
-                            engine.precompile(
-                                entry["source"]!!.asString(),
-                                entry["name"]!!.asString(),
-                                options
-                            )
+                    val restored = engine
+                        .template(
+                            engine
+                                .precompile(
+                                    entry["source"]!!.asString(),
+                                    entry["name"]!!.asString(),
+                                    options
+                                )
                         )
-                    val restoredOutput =
-                        restored.render(
+                    val restoredOutput = restored
+                        .render(
                             entry["context"]!!,
                             RenderOptions(data = Value.fromJson(entry["data"]!!))
                         )
                     if (restoredOutput != entry["output"]!!.asString()) {
-                        failures.append(
-                            f"\n${entry["name"]!!.asString()}: precompiled result differs"
-                        )
+                        failures
+                            .append(
+                                f"\n${entry["name"]!!.asString()}: precompiled result differs"
+                            )
                         failed += 1L
                     }
                 }
             } catch (error: Exception) {
                 if (!expectedError || !(error is TemplateException)) {
-                    failures.append(
-                        f"\n${entry["name"]!!.asString()}: ${
-                            error.message ?: "unexpected exception"
-                        }"
-                    )
+                    failures
+                        .append(
+                            f"\n${entry["name"]!!.asString()}: ${
+                                error.message ?: "unexpected exception"
+                            }"
+                        )
                     failed += 1L
                 }
             }
@@ -147,30 +150,29 @@ private fun referenceOptions(value: JsonValue): CompileOptions {
 private fun referenceEngine(): Handlebars {
     val engine = Handlebars()
     engine.registerHelper("echo", { o -> o[0L] })
-    engine.registerHelper(
-        "concat",
-        {
-            o ->
-            val output = StringBuilder()
-            for (value in o.arguments)
-                output.append(value.toText())
-            Value.text(output.toString())
-        }
-    )
+    engine
+        .registerHelper(
+            "concat",
+            { o ->
+                val output = StringBuilder()
+                for (value in o.arguments)
+                    output.append(value.toText())
+                Value.text(output.toString())
+            }
+        )
     engine.registerHelper("equal", { o -> Value.boolean(sameContext(o[0L], o[1L])) })
     engine.registerHelper("raw", { o -> Value.text(o.fn()) })
     engine.registerHelper("twice", { o -> Value.text(o.fn() + o.fn()) })
-    engine.registerHelper(
-        "choose",
-        {
-            o -> Value.text(
-                if (jsTruthy(o[0L]))
-                    o.fn(o[0L])
-                else
-                    o.inverse()
-            )
-        }
-    )
+    engine
+        .registerHelper(
+            "choose",
+            { o ->
+                Value
+                    .text(
+                        if (jsTruthy(o[0L])) o.fn(o[0L]) else o.inverse()
+                    )
+            }
+        )
     engine.registerHelper("safe", { o -> Value.safe(o[0L].toText()) })
     return engine
 }

@@ -16,11 +16,7 @@ internal class Scanner(private val source: Source, private val options: CompileO
                     cursor += 1L
                 val count = cursor - start
                 if (source.matches(cursor, "{{")) {
-                    var retained =
-                        if (count == 1L)
-                            0L
-                        else
-                            count - 1L
+                    var retained = if (count == 1L) 0L else count - 1L
                     while (retained > 0L) {
                         text.append('\\');
                         retained -= 1L
@@ -53,24 +49,12 @@ internal class Scanner(private val source: Source, private val options: CompileO
     private fun readTag(): Token {
         val start = cursor
         val raw = source.matches(cursor, "{{{{")
-        cursor += if (raw)
-            4L
-        else
-            2L
+        cursor += if (raw) 4L else 2L
         val leftTrim = cursor < source.size && source[cursor] == '~'
-        if (leftTrim)
-            cursor += 1L
+        if (leftTrim) cursor += 1L
         val triple = !raw && source.matches(cursor, "{")
-        if (triple)
-            cursor += 1L
-        var kind =
-            if (triple)
-                TagKind.Unescaped
-            else
-                if (raw)
-                    TagKind.Raw
-                else
-                    TagKind.Expression
+        if (triple) cursor += 1L
+        var kind = if (triple) TagKind.Unescaped else if (raw) TagKind.Raw else TagKind.Expression
         if (!raw && !triple && source.matches(cursor, "!--")) {
             cursor += 3L
             val contentStart = cursor
@@ -81,14 +65,10 @@ internal class Scanner(private val source: Source, private val options: CompileO
                     !source.matches(cursor, "--~}}")
             )
                 cursor += 1L
-            if (cursor == source.size)
-                source.fail(start, "Unclosed long comment")
+            if (cursor == source.size) source.fail(start, "Unclosed long comment")
             val contentEnd = cursor
             val rightTrim = source.matches(cursor, "--~}}")
-            cursor += if (rightTrim)
-                5L
-            else
-                4L
+            cursor += if (rightTrim) 5L else 4L
             return Token(
                 TagKind.Comment,
                 source.text(contentStart, contentEnd),
@@ -100,109 +80,90 @@ internal class Scanner(private val source: Source, private val options: CompileO
             )
         }
         if (!raw && !triple && cursor < source.size) {
-            kind =
-                when (source[cursor]) {
-                    '#' -> {
-                        cursor += 1L
-                        if (source.matches(cursor, ">")) {
-                            cursor += 1L;
-                            TagKind.PartialBlock
-                        }
-                        else
-                            if (source.matches(cursor, "*")) {
-                                cursor += 1L;
-                                TagKind.BlockDecorator
-                            }
-                            else
-                                TagKind.Open
-                    }
-                    '^' -> {
+            kind = when (source[cursor]) {
+                '#' -> {
+                    cursor += 1L
+                    if (source.matches(cursor, ">")) {
                         cursor += 1L;
-                        TagKind.Inverted
-                    }
-                    '/' -> {
+                        TagKind.PartialBlock
+                    } else if (source.matches(cursor, "*")) {
                         cursor += 1L;
-                        TagKind.Close
-                    }
-                    '>' -> {
-                        cursor += 1L;
-                        TagKind.Partial
-                    }
-                    '*' -> {
-                        cursor += 1L;
-                        TagKind.Decorator
-                    }
-                    '&' -> {
-                        cursor += 1L;
-                        TagKind.Unescaped
-                    }
-                    '!' -> {
-                        cursor += 1L;
-                        TagKind.Comment
-                    }
-                    else -> TagKind.Expression
+                        TagKind.BlockDecorator
+                    } else
+                        TagKind.Open
                 }
+
+                '^' -> {
+                    cursor += 1L;
+                    TagKind.Inverted
+                }
+
+                '/' -> {
+                    cursor += 1L;
+                    TagKind.Close
+                }
+
+                '>' -> {
+                    cursor += 1L;
+                    TagKind.Partial
+                }
+
+                '*' -> {
+                    cursor += 1L;
+                    TagKind.Decorator
+                }
+
+                '&' -> {
+                    cursor += 1L;
+                    TagKind.Unescaped
+                }
+
+                '!' -> {
+                    cursor += 1L;
+                    TagKind.Comment
+                }
+
+                else -> TagKind.Expression
+            }
         }
         val contentStart = cursor
-        val closing =
-            if (raw)
-                "}}}}"
-            else
-                if (triple)
-                    "}}}"
-                else
-                    "}}"
+        val closing = if (raw) "}}}}" else if (triple) "}}}" else "}}"
         while (cursor < source.size) {
             val character = source[cursor]
             if (kind != TagKind.Comment) {
                 if (character == '"' || character == '\'' || character == '[') {
-                    val delimiter =
-                        if (character == '[')
-                            ']'
-                        else
-                            character
-                    val end =
-                        delimitedEnd(source, cursor, delimiter) ?:
-                            source.fail(start, "Unclosed string or bracket path")
+                    val delimiter = if (character == '[') ']' else character
+                    val end = delimitedEnd(source, cursor, delimiter) ?:
+                        source.fail(start, "Unclosed string or bracket path")
                     cursor = end + 1L
                     continue
                 }
             }
-            if (source.matches(cursor, closing) || (triple && source.matches(cursor, "}~}}")))
-                break
+            if (source.matches(cursor, closing) || (triple && source.matches(cursor, "}~}}"))) break
             cursor += 1L
         }
-        if (cursor == source.size)
-            source.fail(start, "Unclosed template tag")
+        if (cursor == source.size) source.fail(start, "Unclosed template tag")
         val tripleStrip = triple && source.matches(cursor, "}~}}")
-        val rightTrim =
-            tripleStrip || (!triple && cursor > contentStart && source[cursor - 1L] == '~')
-        val contentEnd =
-            if (rightTrim && !triple)
-                cursor - 1L
-            else
-                cursor
-        cursor += if (tripleStrip)
-            4L
-        else
-            closing.charLength
+        val rightTrim = tripleStrip ||
+            (!triple && cursor > contentStart && source[cursor - 1L] == '~')
+        val contentEnd = if (rightTrim && !triple) cursor - 1L else cursor
+        cursor += if (tripleStrip) 4L else closing.charLength
         var expressionStart = contentStart
         while (expressionStart < contentEnd && isSpace(source[expressionStart]))
             expressionStart += 1L
         var content = source.text(expressionStart, contentEnd).trimEnd(::isSpace)
-        if (
-            kind ==
-                TagKind.Expression &&
-                (
-                    content ==
-                        "else" ||
-                        (
-                            content.startsWith("else") &&
-                                content.charLength >
-                                4L &&
-                                isSpace(content.getCharAt(4L))
-                        )
-                )
+        if (kind ==
+            TagKind.Expression &&
+            (
+                content ==
+                    "else" ||
+                    (
+                        content.startsWith("else") &&
+                            content.charLength >
+                            4L &&
+                            isSpace(content.getCharAt(4L))
+                    )
+            )
         ) {
             kind = TagKind.Else
             expressionStart += 4L
@@ -210,10 +171,8 @@ internal class Scanner(private val source: Source, private val options: CompileO
                 expressionStart += 1L
             content = source.text(expressionStart, contentEnd).trimEnd(::isSpace)
         }
-        if (kind == TagKind.Inverted && content.byteLength == 0L)
-            kind = TagKind.Else
-        if (raw)
-            return readRaw(start, expressionStart, content, leftTrim, rightTrim)
+        if (kind == TagKind.Inverted && content.byteLength == 0L) kind = TagKind.Else
+        if (raw) return readRaw(start, expressionStart, content, leftTrim, rightTrim)
         return Token(kind, content, start, cursor, expressionStart, leftTrim, rightTrim)
     }
 
@@ -235,8 +194,7 @@ internal class Scanner(private val source: Source, private val options: CompileO
                 var end = cursor + 4L
                 while (end < source.size && !source.matches(end, "}}}}"))
                     end += 1L
-                if (end == source.size)
-                    source.fail(tagStart, "Unclosed raw block tag")
+                if (end == source.size) source.fail(tagStart, "Unclosed raw block tag")
                 if (closing && nesting == 0L) {
                     val close = source.text(cursor + 5L, end).trim(::isSpace)
                     if (close != name)
@@ -256,10 +214,7 @@ internal class Scanner(private val source: Source, private val options: CompileO
                         tagStart
                     )
                 }
-                nesting += if (closing)
-                    -1L
-                else
-                    1L
+                nesting += if (closing) -1L else 1L
                 cursor = end + 4L
             } else
                 cursor += 1L
@@ -275,19 +230,15 @@ internal class Scanner(private val source: Source, private val options: CompileO
         while (lineEnd < source.size && isIndent(source[lineEnd]))
             lineEnd += 1L
         val atStart = lineStart == 0L || source[lineStart - 1L] == '\n'
-        val atEnd =
-            lineEnd ==
-                source.size ||
-                source.matches(lineEnd, "\n") ||
-                source.matches(lineEnd, "\r\n")
-        if (!atStart || !atEnd)
-            return None
+        val atEnd = lineEnd ==
+            source.size ||
+            source.matches(lineEnd, "\n") ||
+            source.matches(lineEnd, "\r\n")
+        if (!atStart || !atEnd) return None
         var remove = lineEnd - end
         if (source.matches(lineEnd, "\r\n"))
             remove += 2L
-        else
-            if (source.matches(lineEnd, "\n"))
-                remove += 1L
+        else if (source.matches(lineEnd, "\n")) remove += 1L
         return Some((source.text(lineStart, start), remove))
     }
 
@@ -300,14 +251,16 @@ internal class Scanner(private val source: Source, private val options: CompileO
             if (!options.ignoreStandalone && isStandaloneKind(token.kind)) {
                 when (standalone(token.start, token.end)) {
                     case Some(val line) -> {
-                        val partial =
-                            token.kind == TagKind.Partial || token.kind == TagKind.PartialBlock
-                        if (partial && !options.preventIndent)
-                            token.indent = line._1
+                        val partial = token.kind ==
+                            TagKind.Partial ||
+                            token.kind ==
+                            TagKind.PartialBlock
+                        if (partial && !options.preventIndent) token.indent = line._1
                         if (!partial || !options.preventIndent)
                             before.content = before.content.trimEnd(::isIndent)
                         after.content = after.content.slice(line._2, after.content.charLength)
                     }
+
                     case None -> Unit
                 }
             }
@@ -317,6 +270,7 @@ internal class Scanner(private val source: Source, private val options: CompileO
                         before.content = before.content.trimEnd(::isIndent)
                         token.rawBody = token.rawBody.slice(line._2, token.rawBody.charLength)
                     }
+
                     case None -> Unit
                 }
                 when (standalone(token.rawCloseStart, token.end)) {
@@ -324,34 +278,32 @@ internal class Scanner(private val source: Source, private val options: CompileO
                         token.rawBody = token.rawBody.trimEnd(::isIndent)
                         after.content = after.content.slice(line._2, after.content.charLength)
                     }
+
                     case None -> Unit
                 }
             }
-            if (token.leftTrim)
-                before.content = before.content.trimEnd(::isSpace)
-            if (token.rightTrim)
-                after.content = after.content.trimStart(::isSpace)
+            if (token.leftTrim) before.content = before.content.trimEnd(::isSpace)
+            if (token.rightTrim) after.content = after.content.trimStart(::isSpace)
             index += 2L
         }
     }
 }
 
-private fun isStandaloneKind(kind: TagKind): Boolean =
+private fun isStandaloneKind(kind: TagKind): Boolean = kind ==
+    TagKind.Open ||
     kind ==
-        TagKind.Open ||
-        kind ==
-        TagKind.Inverted ||
-        kind ==
-        TagKind.Close ||
-        kind ==
-        TagKind.Else ||
-        kind ==
-        TagKind.Partial ||
-        kind ==
-        TagKind.PartialBlock ||
-        kind ==
-        TagKind.Comment ||
-        kind ==
-        TagKind.Decorator ||
-        kind ==
-        TagKind.BlockDecorator
+    TagKind.Inverted ||
+    kind ==
+    TagKind.Close ||
+    kind ==
+    TagKind.Else ||
+    kind ==
+    TagKind.Partial ||
+    kind ==
+    TagKind.PartialBlock ||
+    kind ==
+    TagKind.Comment ||
+    kind ==
+    TagKind.Decorator ||
+    kind ==
+    TagKind.BlockDecorator

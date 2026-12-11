@@ -10,19 +10,16 @@ public class Handlebars public constructor() {
     internal val decorators: HashMap<String, Decorator> = HashMap<String, Decorator>()
 
     /** The log helper delegates here. The default writes argument text to standard output. */
-    public var logger: Logger =
-        {
-            _, arguments ->
-            val text = StringBuilder()
-            var first = true
-            for (argument in arguments) {
-                if (!first)
-                    text.append(" ")
-                first = false
-                text.append(argument.toText())
-            }
-            println(text.toString())
+    public var logger: Logger = { _, arguments ->
+        val text = StringBuilder()
+        var first = true
+        for (argument in arguments) {
+            if (!first) text.append(" ")
+            first = false
+            text.append(argument.toText())
         }
+        println(text.toString())
+    }
 
     /** Parses immediately. Syntax errors report the supplied template name and position. */
     public fun compile(

@@ -1,7 +1,7 @@
 schema = 1
 
 [cone]
-group = "examples.handlebars"
+group = "scoop.examples"
 name = "handlebars-basic"
 version = "0.1.0"
 kind = "executable"
