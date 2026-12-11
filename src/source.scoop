@@ -12,7 +12,7 @@ public struct SourcePosition(
 public class TemplateException public constructor(
     public val detail: String,
     public val location: SourcePosition
-): Exception(Some(f"${location.template}:${location.line}:${location.column}: ${detail}"))
+) : Exception(Some(f"${location.template}:${location.line}:${location.column}: ${detail}"))
 
 internal class Source(val name: String, text: String) {
     val characters: Array<Char> = text.toCharArray()
@@ -22,8 +22,7 @@ internal class Source(val name: String, text: String) {
         lines.add(0L)
         var index = 0L
         for (character in characters) {
-            if (character == '\n')
-                lines.add(index + 1L)
+            if (character == '\n') lines.add(index + 1L)
             index += 1L
         }
     }
@@ -34,8 +33,7 @@ internal class Source(val name: String, text: String) {
     fun matches(index: Long, text: String): Boolean {
         var cursor = index
         for (character in text) {
-            if (cursor >= size || characters[cursor] != character)
-                return false
+            if (cursor >= size || characters[cursor] != character) return false
             cursor += 1L
         }
         return true
@@ -56,48 +54,46 @@ internal class Source(val name: String, text: String) {
         var high = lines.size
         while (low + 1L < high) {
             val middle = (low + high) / 2L
-            if (lines[middle] <= offset)
-                low = middle
-            else
-                high = middle
+            if (lines[middle] <= offset) low = middle else high = middle
         }
         return SourcePosition(name, offset, low + 1L, offset - lines[low] + 1L)
     }
 
-    fun fail(offset: Long, message: String): Nothing =
-        throw TemplateException(message, position(offset))
+    fun fail(offset: Long, message: String): Nothing = throw TemplateException(
+        message,
+        position(offset)
+    )
 }
 
-internal fun isSpace(character: Char): Boolean =
+internal fun isSpace(character: Char): Boolean = character ==
+    ' ' ||
     character ==
-        ' ' ||
-        character ==
-        '\t' ||
-        character ==
-        '\r' ||
-        character ==
-        '\n' ||
-        character ==
-        '\u000B' ||
-        character ==
-        '\u000C' ||
-        character ==
-        '\u00A0' ||
-        character ==
-        '\uFEFF' ||
-        character ==
-        '\u2028' ||
-        character ==
-        '\u2029' ||
-        character ==
-        '\u1680' ||
-        (character >= '\u2000' && character <= '\u200A') ||
-        character ==
-        '\u202F' ||
-        character ==
-        '\u205F' ||
-        character ==
-        '\u3000'
+    '\t' ||
+    character ==
+    '\r' ||
+    character ==
+    '\n' ||
+    character ==
+    '\u000B' ||
+    character ==
+    '\u000C' ||
+    character ==
+    '\u00A0' ||
+    character ==
+    '\uFEFF' ||
+    character ==
+    '\u2028' ||
+    character ==
+    '\u2029' ||
+    character ==
+    '\u1680' ||
+    (character >= '\u2000' && character <= '\u200A') ||
+    character ==
+    '\u202F' ||
+    character ==
+    '\u205F' ||
+    character ==
+    '\u3000'
 
 internal fun isIndent(character: Char): Boolean = character == ' ' || character == '\t'
 
@@ -106,16 +102,11 @@ internal fun delimitedEnd(source: Source, start: Long, delimiter: Char): Long? {
     var cursor = start + 1L
     var fallback: Long? = None
     while (cursor < source.size) {
-        if (
-            source[cursor] == '\\' && cursor + 1L < source.size && source[cursor + 1L] == delimiter
+        if (source[cursor] == '\\' && cursor + 1L < source.size && source[cursor + 1L] == delimiter
         ) {
             fallback = Some(cursor + 1L)
             cursor += 2L
-        } else
-            if (source[cursor] == delimiter)
-                return Some(cursor)
-            else
-                cursor += 1L
+        } else if (source[cursor] == delimiter) return Some(cursor) else cursor += 1L
     }
     return fallback
 }

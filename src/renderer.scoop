@@ -20,20 +20,18 @@ internal class Renderer(
     }
 
     fun render(program: Program, context: Value): String {
-        val data =
-            if (runtime.data["root"].kind == ValueKind.Undefined)
-                mergeValues(runtime.data, [("root", context)])
-            else
-                runtime.data
-        val scope =
-            Scope(
-                ContextFrame(context, None),
-                DataFrame(data, None),
-                None,
-                HashMap<String, Value>(),
-                HashMap<String, PartialDefinition>(),
-                None
-            )
+        val data = if (runtime.data["root"].kind == ValueKind.Undefined)
+            mergeValues(runtime.data, [("root", context)])
+        else
+            runtime.data
+        val scope = Scope(
+            ContextFrame(context, None),
+            DataFrame(data, None),
+            None,
+            HashMap<String, Value>(),
+            HashMap<String, PartialDefinition>(),
+            None
+        )
         return renderProgram(program, scope, options)
     }
 
@@ -42,16 +40,13 @@ internal class Renderer(
     fun renderProgram(program: Program, scope: Scope, config: CompileOptions): String {
         val local = scope.local()
         installInline(program, local, config)
-        var renderer: ProgramRenderer =
-            {
-                context ->
-                val active =
-                    if (sameContext(context, local.context.value))
-                        local
-                    else
-                        local.child(context, local.data.value, [], [])
-                renderStatements(program, active, config)
-            }
+        var renderer: ProgramRenderer = { context ->
+            val active = if (sameContext(context, local.context.value))
+                local
+            else
+                local.child(context, local.data.value, [], [])
+            renderStatements(program, active, config)
+        }
         for (statement in program.statements) {
             when (statement) {
                 case Statement.Decorator(val call, val body) -> {
@@ -64,37 +59,37 @@ internal class Renderer(
                             )
                         val arguments = evaluateArguments(call, local, config)
                         val hash = evaluateHash(call, local, config)
-                        val callback: ProgramRenderer =
-                            {
-                                context -> if (!body.isPresent())
-                                    ""
-                                else
-                                    renderProgram(
-                                        body!!,
-                                        local.child(
+                        val callback: ProgramRenderer = { context ->
+                            if (!body.isPresent())
+                                ""
+                            else
+                                renderProgram(
+                                    body!!,
+                                    local
+                                        .child(
                                             context,
                                             local.data.value,
                                             body!!.blockParams,
                                             []
                                         ),
-                                        config
-                                    )
-                            }
-                        renderer =
-                            decorator!!(
-                                renderer,
-                                DecoratorOptions(
-                                    call.name,
-                                    arguments,
-                                    hash,
-                                    local.context.value,
-                                    local.data.value,
-                                    call.location,
-                                    callback
+                                    config
                                 )
+                        }
+                        renderer = decorator!!(
+                            renderer,
+                            DecoratorOptions(
+                                call.name,
+                                arguments,
+                                hash,
+                                local.context.value,
+                                local.data.value,
+                                call.location,
+                                callback
                             )
+                        )
                     }
                 }
+
                 else -> Unit
             }
         }
@@ -115,6 +110,7 @@ internal class Renderer(
                         scope.partials[name] = PartialDefinition.Inline(body!!, config, scope)
                     }
                 }
+
                 else -> Unit
             }
         }
@@ -125,22 +121,28 @@ internal class Renderer(
         for (statement in program.statements) {
             when (statement) {
                 case Statement.Text(val text) -> output.append(text)
+
                 case Statement.Interpolation(val call, val escaped) -> {
                     val value = invoke(call, scope, config, None, None, false)
-                    output.append(
-                        if (escaped && !config.noEscape)
-                            escapeExpression(value)
-                        else
-                            value.toText()
-                    )
+                    output
+                        .append(
+                            if (escaped && !config.noEscape)
+                                escapeExpression(value)
+                            else
+                                value.toText()
+                        )
                 }
+
                 case Statement.Block(val call, val body, val inverse) ->
-                output.append(
-                    invoke(call, scope, config, Some(body), Some(inverse), false).toText()
-                )
-                case Statement.Partial(val call, val indent, val body) -> output.append(
-                    renderPartial(call, indent, body, scope, config)
-                )
+                    output
+                        .append(
+                            invoke(call, scope, config, Some(body), Some(inverse), false).toText()
+                        )
+                case Statement.Partial(val call, val indent, val body) ->
+                    output
+                        .append(
+                            renderPartial(call, indent, body, scope, config)
+                        )
                 case Statement.Decorator(_, _) -> Unit
             }
         }

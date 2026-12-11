@@ -5,19 +5,17 @@ internal fun Renderer.evaluate(
     scope: Scope,
     config: CompileOptions,
     strict: Boolean
-): Value =
-    when (expression) {
-        case Expression.Literal(val value) -> value
-        case Expression.Lookup(val path) -> lookupPath(path, scope, config, strict)
-        case Expression.Subexpression(val call) -> invoke(call, scope, config, None, None, true)
-    }
+): Value = when (expression) {
+    case Expression.Literal(val value) -> value
+    case Expression.Lookup(val path) -> lookupPath(path, scope, config, strict)
+    case Expression.Subexpression(val call) -> invoke(call, scope, config, None, None, true)
+}
 
 internal fun Renderer.evaluateArguments(call: Call, scope: Scope, config: CompileOptions): Array<
     Value
-> =
-    Array<Value>(call.arguments.size) {
-        index -> evaluate(call.arguments[index], scope, config, false)
-    }
+> = Array<Value>(call.arguments.size) { index ->
+    evaluate(call.arguments[index], scope, config, false)
+}
 
 internal fun Renderer.evaluateHash(call: Call, scope: Scope, config: CompileOptions): Value {
     val fields = ArrayList<(String, Value)>()
@@ -34,32 +32,26 @@ internal fun Renderer.helperOptions(
     inverse: Option<Program>,
     arguments: Array<Value>
 ): HelperOptions {
-    val main: BlockCallback =
-        {
-            context,
-            aliases,
-            data -> if (!body.isPresent())
-                ""
-            else
-                renderProgram(
-                    body!!,
-                    scope.child(context, data, body!!.blockParams, aliases),
-                    config
-                )
-        }
-    val alternate: BlockCallback =
-        {
-            context,
-            aliases,
-            data -> if (!inverse.isPresent())
-                ""
-            else
-                renderProgram(
-                    inverse!!,
-                    scope.child(context, data, inverse!!.blockParams, aliases),
-                    config
-                )
-        }
+    val main: BlockCallback = { context, aliases, data ->
+        if (!body.isPresent())
+            ""
+        else
+            renderProgram(
+                body!!,
+                scope.child(context, data, body!!.blockParams, aliases),
+                config
+            )
+    }
+    val alternate: BlockCallback = { context, aliases, data ->
+        if (!inverse.isPresent())
+            ""
+        else
+            renderProgram(
+                inverse!!,
+                scope.child(context, data, inverse!!.blockParams, aliases),
+                config
+            )
+    }
     return HelperOptions(
         call.name,
         arguments,
@@ -84,34 +76,28 @@ internal fun Renderer.invoke(
     val arguments = evaluateArguments(call, scope, config)
     val options = helperOptions(call, scope, config, body, inverse, arguments)
     val explicitCall = arguments.size > 0L || call.hash.size > 0L || subexpression
-    var name: String? =
-        when (call.head) {
-            case Expression.Lookup(val path) -> path.helperName
-            case Expression.Literal(_) -> Some(call.name)
-            case Expression.Subexpression(_) -> None
-        }
-    if (name.isPresent() && scope.findAlias(name!!).isPresent())
-        name = None
+    var name: String? = when (call.head) {
+        case Expression.Lookup(val path) -> path.helperName
+        case Expression.Literal(_) -> Some(call.name)
+        case Expression.Subexpression(_) -> None
+    }
+    if (name.isPresent() && scope.findAlias(name!!).isPresent()) name = None
     if (name.isPresent() && config.knownHelpersOnly) {
         var known = isBuiltinName(name!!)
         for (item in config.knownHelpers)
-            if (item == name!!)
-                known = true
-        if (!known)
-            name = None
+            if (item == name!!) known = true
+        if (!known) name = None
     }
     if (name.isPresent()) {
         val registered = helper(name!!)
-        if (registered.isPresent())
-            return registered!!(options)
-        if (isBuiltinName(name!!))
-            return builtin(name!!, options)
+        if (registered.isPresent()) return registered!!(options)
+        if (isBuiltinName(name!!)) return builtin(name!!, options)
     }
-    val value =
-        when (call.head) {
-            case Expression.Lookup(val path) -> lookupPath(path, scope, config, true)
-            case Expression.Literal(_) -> scope.context.value[call.name]
-            case Expression.Subexpression(val nested) -> invoke(
+    val value = when (call.head) {
+        case Expression.Lookup(val path) -> lookupPath(path, scope, config, true)
+        case Expression.Literal(_) -> scope.context.value[call.name]
+        case Expression.Subexpression(val nested) ->
+            invoke(
                 nested,
                 scope,
                 config,
@@ -119,17 +105,14 @@ internal fun Renderer.invoke(
                 None,
                 true
             )
-        }
+    }
     if (explicitCall) {
-        if (value.kind == ValueKind.Function)
-            return value.resolve(scope.context.value)
+        if (value.kind == ValueKind.Function) return value.resolve(scope.context.value)
         if (value.kind != ValueKind.Undefined)
             throw TemplateException(f"'${call.name}' is not a helper", call.location)
         val missing = helper("helperMissing")
-        if (missing.isPresent())
-            return missing!!(options)
-        if (arguments.size == 0L)
-            return Value.undefined()
+        if (missing.isPresent()) return missing!!(options)
+        if (arguments.size == 0L) return Value.undefined()
         throw TemplateException(f"Missing helper '${call.name}'", call.location)
     }
     var resolved = value.resolve(scope.context.value)

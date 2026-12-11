@@ -15,26 +15,31 @@ internal class Parser(private val source: Source, private val options: CompileOp
         val statements = ArrayList<Statement>()
         while (cursor < tokens.size) {
             val token = tokens[cursor]
-            if (token.kind == TagKind.Close || token.kind == TagKind.Else)
-                break
+            if (token.kind == TagKind.Close || token.kind == TagKind.Else) break
             cursor += 1L
             when (token.kind) {
-                case TagKind.Text -> if (token.content.byteLength > 0L)
-                    statements.add(Statement.Text(token.content))
+                case TagKind.Text ->
+                    if (token.content.byteLength > 0L) statements.add(Statement.Text(token.content))
                 case TagKind.Comment -> Unit
-                case TagKind.Expression -> statements.add(
-                    Statement.Interpolation(call(token, false, false), true)
-                )
-                case TagKind.Unescaped -> statements.add(
-                    Statement.Interpolation(call(token, false, false), false)
-                )
+                case TagKind.Expression ->
+                    statements
+                        .add(
+                            Statement.Interpolation(call(token, false, false), true)
+                        )
+                case TagKind.Unescaped ->
+                    statements
+                        .add(
+                            Statement.Interpolation(call(token, false, false), false)
+                        )
                 case TagKind.Open -> statements.add(readBlock(token, false))
                 case TagKind.Inverted -> statements.add(readBlock(token, true))
+
                 case TagKind.Partial -> {
                     val invocation = call(token, false, true)
                     validatePartial(invocation)
                     statements.add(Statement.Partial(invocation, token.indent, None))
                 }
+
                 case TagKind.PartialBlock -> {
                     val invocation = call(token, false, true)
                     validatePartial(invocation)
@@ -42,25 +47,33 @@ internal class Parser(private val source: Source, private val options: CompileOp
                     closeBlock(invocation)
                     statements.add(Statement.Partial(invocation, token.indent, Some(body)))
                 }
-                case TagKind.Decorator -> statements.add(
-                    Statement.Decorator(call(token, false, false), None)
-                )
+
+                case TagKind.Decorator ->
+                    statements
+                        .add(
+                            Statement.Decorator(call(token, false, false), None)
+                        )
+
                 case TagKind.BlockDecorator -> {
                     val invocation = call(token, true, false)
                     val body = readProgram(invocation.blockParams)
                     closeBlock(invocation)
                     statements.add(Statement.Decorator(invocation, Some(body)))
                 }
+
                 case TagKind.Raw -> {
                     val invocation = call(token, false, false)
-                    statements.add(
-                        Statement.Block(
-                            invocation,
-                            Program([Statement.Text(token.rawBody)]),
-                            Program([])
+                    statements
+                        .add(
+                            Statement
+                                .Block(
+                                    invocation,
+                                    Program([Statement.Text(token.rawBody)]),
+                                    Program([])
+                                )
                         )
-                    )
                 }
+
                 case TagKind.Close -> source.fail(token.start, "Unexpected closing tag")
                 case TagKind.Else -> source.fail(token.start, "Unexpected inverse")
             }
@@ -69,8 +82,8 @@ internal class Parser(private val source: Source, private val options: CompileOp
     }
 
     private fun call(token: Token, block: Boolean, dynamic: Boolean): Call {
-        val result =
-            ExpressionParser(source, token.content, token.expressionStart).parse(block, dynamic)
+        val result = ExpressionParser(source, token.content, token.expressionStart)
+            .parse(block, dynamic)
         if (!dynamic && token.kind != TagKind.Decorator && token.kind != TagKind.BlockDecorator)
             validateKnown(result)
         return result
@@ -80,8 +93,7 @@ internal class Parser(private val source: Source, private val options: CompileOp
         if (options.knownHelpersOnly && (call.arguments.size > 0L || call.hash.size > 0L)) {
             var known = isBuiltinName(call.name)
             for (name in options.knownHelpers)
-                if (name == call.name)
-                    known = true
+                if (name == call.name) known = true
             if (!known)
                 throw TemplateException(
                     f"Unknown helper '${call.name}' with knownHelpersOnly",
@@ -118,12 +130,10 @@ internal class Parser(private val source: Source, private val options: CompileOp
     }
 
     private fun readInverse(): Program {
-        if (cursor == tokens.size || tokens[cursor].kind != TagKind.Else)
-            return Program([])
+        if (cursor == tokens.size || tokens[cursor].kind != TagKind.Else) return Program([])
         val token = tokens[cursor]
         cursor += 1L
-        if (token.content.byteLength == 0L)
-            return readProgram([])
+        if (token.content.byteLength == 0L) return readProgram([])
         val invocation = call(token, true, false)
         val body = readProgram(invocation.blockParams)
         val inverse = readInverse()
@@ -136,8 +146,8 @@ internal class Parser(private val source: Source, private val options: CompileOp
         val token = tokens[cursor]
         if (token.kind != TagKind.Close)
             source.fail(token.start, "Unexpected inverse in this block")
-        val close =
-            ExpressionParser(source, token.content, token.expressionStart).parse(false, false)
+        val close = ExpressionParser(source, token.content, token.expressionStart)
+            .parse(false, false)
         if (close.arguments.size > 0L || close.hash.size > 0L)
             source.fail(token.start, "A closing tag cannot have arguments")
         if (close.name != open.name)
@@ -146,20 +156,19 @@ internal class Parser(private val source: Source, private val options: CompileOp
     }
 }
 
-internal fun isBuiltinName(name: String): Boolean =
+internal fun isBuiltinName(name: String): Boolean = name ==
+    "if" ||
     name ==
-        "if" ||
-        name ==
-        "unless" ||
-        name ==
-        "each" ||
-        name ==
-        "with" ||
-        name ==
-        "lookup" ||
-        name ==
-        "log" ||
-        name ==
-        "helperMissing" ||
-        name ==
-        "blockHelperMissing"
+    "unless" ||
+    name ==
+    "each" ||
+    name ==
+    "with" ||
+    name ==
+    "lookup" ||
+    name ==
+    "log" ||
+    name ==
+    "helperMissing" ||
+    name ==
+    "blockHelperMissing"

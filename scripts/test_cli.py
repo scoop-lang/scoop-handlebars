@@ -45,7 +45,13 @@ class CliTests(unittest.TestCase):
         self.assertEqual(help_result.returncode, 0, help_result.stderr)
         self.assertIn("--precompile", help_result.stdout)
         self.assertEqual(help_result.stderr, "")
-        for arguments in [(), (self.template, "--unknown")]:
+        for arguments in [
+            (),
+            (self.template, "--unknown"),
+            (self.template, "--data"),
+            (self.template, "-o"),
+            (self.template, "-p"),
+        ]:
             with self.subTest(arguments=arguments):
                 result = self.run_cli(*arguments)
                 self.assertEqual(result.returncode, 2)
@@ -75,6 +81,24 @@ class CliTests(unittest.TestCase):
         result = self.run_cli(template, "-d", data, "-p", f"row={partial}")
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Ada:author")
+
+    def test_repeated_partials_preserve_registration_order(self):
+        template = self.write("partials.hbs", "{{> row}}/{{> footer}}/{{> row}}")
+        first = self.write("first.hbs", "first")
+        footer = self.write("footer.hbs", "end")
+        replacement = self.write("replacement.hbs", "last")
+        result = self.run_cli(
+            template,
+            "-p",
+            f"row={first}",
+            "--partial",
+            f"footer={footer}",
+            "-p",
+            f"row={replacement}",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "last/end/last")
+        self.assertEqual(result.stderr, "")
 
     def test_output_file(self):
         output = self.root / "result.html"
@@ -140,10 +164,45 @@ class CliTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(result.stdout, "Hello <Ada>!")
 
+    def test_context_and_whitespace_options(self):
+        data = self.write("options.json", '{"name":"<Ada>","child":{}}')
+        scenarios = [
+            ("--compat", "{{#with child}}{{name}}{{/with}}", "", "", "&lt;Ada&gt;"),
+            (
+                "--ignore-standalone",
+                "before\n{{! comment}}\nafter",
+                "",
+                "before\nafter",
+                "before\n\nafter",
+            ),
+            (
+                "--prevent-indent",
+                "before\n  {{> row}}\nafter\n",
+                "one\ntwo\n",
+                "before\n  one\n  two\nafter\n",
+                "before\n  one\ntwo\nafter\n",
+            ),
+            ("--explicit-partial-context", "{{> row}}", "{{name}}", "&lt;Ada&gt;", ""),
+        ]
+        for flag, source, partial_source, default, enabled in scenarios:
+            template = self.write("option.hbs", source)
+            partial = self.write("row.hbs", partial_source)
+            for arguments, expected in [((), default), ((flag,), enabled)]:
+                with self.subTest(flag=flag, enabled=bool(arguments)):
+                    result = self.run_cli(template, "-d", data, "-p", f"row={partial}", *arguments)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, expected)
+                    self.assertEqual(result.stderr, "")
+
     def test_conflicting_or_malformed_options_are_usage_errors(self):
         for arguments in [
             ("--precompile", "--compiled"),
             ("--compiled", "--strict"),
+            ("--compiled", "--no-escape"),
+            ("--compiled", "--compat"),
+            ("--compiled", "--ignore-standalone"),
+            ("--compiled", "--prevent-indent"),
+            ("--compiled", "--explicit-partial-context"),
             ("--precompile", "--data", self.data),
             ("--partial", "bad"),
             ("--partial", "=path"),
